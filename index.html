@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>루틴 케어 - AI 맞춤 영양제 에이전트</title>
+    <!-- Tailwind CSS 및 폰트어썸 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+        body { font-family: 'Inter', 'Noto Sans KR', sans-serif; }
+        
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        
+        /* 페이드 인/아웃 애니메이션 */
+        .fade-in { animation: fadeIn 0.4s ease-in-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 헤더 -->
+        <header class="flex justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-3 rounded-xl shadow-md shadow-blue-200 flex-shrink-0">
+                    <i class="fa-solid fa-capsules text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">RoutineCare AI</h1>
+                    <p class="text-xs text-slate-400">내 몸에 꼭 맞는 똑똑한 건강 루틴 (19종 정밀 분석 & 기록)</p>
+                </div>
+            </div>
+            
+            <div id="headerActions" class="hidden flex items-center space-x-2">
+                <button onclick="requestNotificationPermission()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-xl text-xs font-medium transition-colors border border-slate-200">
+                    <i class="fa-solid fa-bell text-amber-500 mr-1"></i> 알림 허용
+                </button>
+                <button onclick="resetProfile()" class="text-slate-400 hover:text-slate-600 px-3 py-2 text-xs underline">
+                    프로필 재설정
+                </button>
+            </div>
+        </header>
+
+        <!-- [화면 1] 프로필 입력 및 AI 추천 온보딩 섹션 -->
+        <div id="profileSection" class="max-w-xl mx-auto bg-white p-8 rounded-3xl shadow-sm border border-slate-100 fade-in">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                    <i class="fa-solid fa-user-doctor"></i>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">나만의 맞춤 영양제 찾기</h2>
+                <p class="text-slate-500 text-sm">신체 정보를 입력하시면 AI 에이전트가<br>가장 시너지가 좋은 최적의 조합을 분석해 드립니다.</p>
+            </div>
+
+            <div class="space-y-5">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">나이</label>
+                        <div class="relative">
+                            <input type="number" id="userAge" placeholder="예: 32" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50">
+                            <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">세</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">성별</label>
+                        <div class="flex bg-slate-50 border border-slate-200 rounded-xl overflow-hidden p-1">
+                            <button id="btnMale" onclick="setGender('male')" class="w-1/2 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">남성</button>
+                            <button id="btnFemale" onclick="setGender('female')" class="w-1/2 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 transition-colors">여성</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">키</label>
+                        <div class="relative">
+                            <input type="number" id="userHeight" placeholder="예: 175" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50">
+                            <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">cm</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">몸무게</label>
+                        <div class="relative">
+                            <input type="number" id="userWeight" placeholder="예: 70" class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-slate-50">
+                            <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">kg</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="analyzeProfile()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-200 transition-all mt-4">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> 정밀 AI 분석 및 루틴 추천받기
+                </button>
+            </div>
+        </div>
+
+        <!-- [화면 2] 대시보드 및 영양제 선택 섹션 -->
+        <div id="dashboardSection" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 fade-in">
+            
+            <!-- 왼쪽 상단: 영양제 간편 선택 및 설정 섹션 -->
+            <div class="lg:col-span-6 xl:col-span-5 space-y-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                    <div class="mb-4 flex items-center justify-between">
+                        <h2 class="text-base font-semibold flex items-center">
+                            <i class="fa-solid fa-hand-pointer text-blue-500 mr-2"></i>영양제 루틴 구성하기
+                        </h2>
+                        <span class="text-[10px] bg-indigo-50 text-indigo-600 px-2 py-1 rounded-md font-bold border border-indigo-100">👍 AI 맞춤 추천 포함</span>
+                    </div>
+                    
+                    <!-- 영양제 선택 버튼 그리드 -->
+                    <div id="supplementGrid" class="flex flex-wrap gap-x-2 gap-y-3 mb-6 max-h-[300px] overflow-y-auto pr-2 pt-3 custom-scrollbar pb-2"></div>
+
+                    <div class="border-t border-slate-100 pt-4 space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-500 mb-2">선택한 영양제 알림 시간 설정</label>
+                            <div class="flex items-center space-x-2">
+                                <div class="relative flex-grow">
+                                    <i class="fa-regular fa-clock absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                                    <input type="time" id="medTime" class="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50">
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="addSelectedMedications()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 rounded-xl text-sm shadow-md shadow-blue-200 transition-all flex justify-center items-center">
+                            <i class="fa-solid fa-plus mr-2"></i>선택 항목 루틴에 추가하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 실시간 모니터링 시계 -->
+                <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden flex items-center justify-between">
+                    <div>
+                        <p class="text-[10px] text-slate-400 font-semibold tracking-widest uppercase mb-1">에이전트 감시 중</p>
+                        <p id="liveClock" class="text-3xl font-bold tracking-tight font-mono">00:00:00</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center relative">
+                        <i class="fa-solid fa-radar text-blue-400 text-xl animate-spin-slow"></i>
+                        <div class="absolute inset-0 rounded-full border-2 border-blue-500 border-t-transparent animate-spin"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 오른쪽 상단: 복용 리스트 및 AI 분석 섹션 -->
+            <div class="lg:col-span-6 xl:col-span-7 space-y-6 flex flex-col">
+                
+                <!-- 오늘의 복용 스케줄 -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex-grow min-h-[250px]">
+                    <h2 class="text-base font-semibold mb-4 flex items-center justify-between">
+                        <span><i class="fa-solid fa-list-check text-blue-500 mr-2"></i>오늘의 복용 스케줄</span>
+                        <span id="progressText" class="text-xs bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full font-semibold">0% 완료</span>
+                    </h2>
+                    <div id="medList" class="space-y-3 flex flex-col justify-center h-full max-h-[350px] overflow-y-auto pr-2 custom-scrollbar">
+                        <div id="emptyMessage" class="text-center text-sm text-slate-400 py-6 flex flex-col items-center h-full justify-center">
+                            <i class="fa-regular fa-calendar-plus text-3xl mb-3 text-slate-200"></i>
+                            등록된 루틴이 없습니다.<br>왼쪽에서 추천받은 영양제를 추가해 주세요!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 로컬 AI 분석 브리핑 보드 -->
+                <div class="bg-gradient-to-br from-indigo-50 to-blue-50 p-6 rounded-2xl border border-indigo-100 shadow-sm relative overflow-hidden shrink-0">
+                    <div class="absolute -right-4 -top-4 opacity-10 text-8xl text-indigo-500">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <h2 class="text-base font-semibold text-indigo-950 mb-3 flex items-center relative z-10">
+                        <i class="fa-solid fa-wand-magic-sparkles text-indigo-600 mr-2"></i>개인 맞춤 건강 브리핑
+                    </h2>
+                    <div id="localAiBriefing" class="text-sm text-indigo-900/90 leading-relaxed min-h-[120px] relative z-10 bg-white/60 backdrop-blur-sm p-5 rounded-xl border border-white whitespace-pre-line shadow-inner">
+                        <!-- 프로필 기반 브리핑 내용이 들어갑니다. -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 전체: 복용 기록 달력 -->
+            <div class="lg:col-span-12 bg-white p-6 rounded-2xl shadow-sm border border-slate-100 fade-in mt-2">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-base font-semibold flex items-center">
+                            <i class="fa-regular fa-calendar-check text-blue-500 mr-2"></i>나의 복용 기록 달력
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">오늘 영양제를 섭취 완료하면 달력에 기록이 채워집니다.</p>
+                    </div>
+                    <div class="flex space-x-3 items-center bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                        <button onclick="changeMonth(-1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-200 text-slate-500 transition-colors"><i class="fa-solid fa-chevron-left"></i></button>
+                        <span id="calendarMonthYear" class="text-sm font-bold w-24 text-center text-slate-700">2026. 06</span>
+                        <button onclick="changeMonth(1)" class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-slate-200 text-slate-500 transition-colors"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                
+                <!-- 요일 헤더 -->
+                <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold mb-2">
+                    <div class="text-rose-500">SUN</div>
+                    <div class="text-slate-500">MON</div>
+                    <div class="text-slate-500">TUE</div>
+                    <div class="text-slate-500">WED</div>
+                    <div class="text-slate-500">THU</div>
+                    <div class="text-slate-500">FRI</div>
+                    <div class="text-blue-500">SAT</div>
+                </div>
+                
+                <!-- 달력 그리드 -->
+                <div id="calendarGrid" class="grid grid-cols-7 gap-2">
+                    <!-- JS로 동적 렌더링 -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 복용 알림 모달 팝업 -->
+    <div id="alarmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl text-center transform transition-all">
+            <div class="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-5 text-4xl shadow-inner relative">
+                <i class="fa-solid fa-bell animate-bounce"></i>
+                <span class="absolute top-0 right-0 flex h-4 w-4">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-4 w-4 bg-amber-500"></span>
+                </span>
+            </div>
+            <h3 class="text-2xl font-bold text-slate-800 mb-2">복용 시간입니다!</h3>
+            <div id="modalMessage" class="bg-slate-50 p-4 rounded-xl text-sm text-slate-600 mb-6 border border-slate-100"></div>
+            <button onclick="completeFromModal()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3.5 rounded-xl text-sm transition-colors shadow-lg shadow-blue-200 mb-2">
+                확인했습니다 (복용 완료)
+            </button>
+            <button onclick="closeModal()" class="w-full text-slate-400 hover:text-slate-600 font-medium py-2 rounded-xl text-sm transition-colors">
+                나중에 먹을게요 (그냥 닫기)
+            </button>
+        </div>
+    </div>
+
+    <!-- 달력 상세 기록 모달 팝업 -->
+    <div id="historyModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 transition-opacity">
+        <div class="bg-white rounded-2xl p-6 max-w-xs w-full mx-4 shadow-2xl transform transition-all">
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+                <h3 id="historyModalDate" class="text-base font-bold text-slate-800 flex items-center">
+                    <i class="fa-regular fa-calendar-check text-blue-500 mr-2"></i>2026-06-29
+                </h3>
+                <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-700 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="mb-4">
+                <p class="text-xs text-slate-500 mb-2">이날 섭취 완료한 영양제 기록입니다.</p>
+                <div id="historyModalList" class="space-y-2 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                    <!-- 기록이 동적으로 들어갑니다 -->
+                </div>
+            </div>
+            <button onclick="closeHistoryModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-2.5 rounded-xl text-sm transition-colors">
+                닫기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 심화된 영양제 데이터 및 약학적/영양학적 지식 (19종)
+        const supplementKnowledge = {
+            '💊 종합비타민': { timing: '아침 식후', reason: '에너지 대사를 돕는 비타민B군이 포함되어 있어 오전에 식사와 함께 드시는 것이 활력 증진과 위장장애 방지에 가장 좋습니다.' },
+            '🦠 유산균': { timing: '기상 직후 공복', reason: '위산 분비가 가장 적은 아침 공복에 충분한 물과 함께 섭취해야 장까지 가장 많은 유익균이 살아서 도달합니다.' },
+            '🐟 오메가3': { timing: '점심/저녁 식후', reason: '지용성 성분이므로 담즙산이 분비되는 식후에 먹어야 흡수율이 높고, 식후 섭취 시 생선 비린내가 덜 올라옵니다.' },
+            '🍋 비타민C': { timing: '식사 중/식후', reason: '산성 성분이 강해 공복 섭취 시 위장장애(속쓰림)를 유발할 수 있으므로 반드시 식후에 드세요.' },
+            '☀️ 비타민D': { timing: '점심 식후', reason: '지용성이므로 지방이 포함된 식사 후에 드셔야 흡수율이 극대화되며, 낮에 섭취 시 생체 리듬과 잘 맞습니다.' },
+            '🔥 비타민B군': { timing: '아침 식전/식후', reason: '수용성 비타민으로 체내 에너지 생성에 필수적입니다. 오전에 먹어야 피로 해소에 좋고 밤 수면을 방해하지 않습니다.' },
+            '👁️ 루테인': { timing: '아침/점심 식후', reason: '지용성 색소 성분으로 식사 후 섭취가 좋으며, 낮 시간대 자외선과 스마트폰 블루라이트 방어에 도움을 줍니다.' },
+            '⚡ 마그네슘': { timing: '저녁 식후/취침 전', reason: '근육과 신경을 이완시키는 작용이 탁월하여, 저녁에 드시면 숙면 유도와 하루의 긴장 완화에 큰 도움이 됩니다.' },
+            '🦴 칼슘': { timing: '저녁 식후', reason: '위산이 충분히 분비될 때 흡수가 잘 되며, 체내 뼈 손실이 가장 많이 일어나는 밤 시간대를 대비할 수 있습니다.' },
+            '🍷 밀크씨슬': { timing: '식간/식후', reason: '간 기능 회복을 돕는 실리마린 성분이 위장장애를 일으킬 수 있어, 가급적 식사 후 섭취를 권장합니다.' },
+            '💧 콜라겐': { timing: '취침 전 공복', reason: '세포 재생이 가장 활발하게 일어나는 밤 10시~새벽 2시 사이를 겨냥하여 취침 전에 섭취하면 재생 효율이 높아집니다.' },
+            '💪 아르기닌': { timing: '운동 30분 전/아침 공복', reason: '혈관을 확장시켜 혈류량을 늘려줍니다. 운동 전이나 아침 공복 섭취 시 에너지 펌핑과 퍼포먼스 향상에 좋습니다.' },
+            '🩸 철분': { timing: '아침 공복', reason: '칼슘이나 카페인과 만나면 흡수율이 떨어집니다. 공복에 오렌지 주스(비타민C)와 함께 드시면 흡수율이 수 배로 뜁니다.' },
+            '🛡️ 프로폴리스': { timing: '식후', reason: '플라보노이드 성분이 위벽을 자극할 수 있으므로, 식사 직후에 섭취하여 면역력을 안전하게 챙겨주세요.' },
+            '💇 맥주효모': { timing: '식후', reason: '단백질과 아미노산이 풍부해 위산이 있을 때 소화가 잘 되며, 모근과 모발에 영양을 깊숙이 공급합니다.' },
+            '💊 코엔자임Q10': { timing: '점심/저녁 식후', reason: '지용성 항산화제로 세포의 에너지 생산을 돕습니다. 지질(지방)과 함께 섭취 시 흡수가 빠릅니다.' },
+            '🦴 MSM(식이유황)': { timing: '아침/점심 식후', reason: '관절 염증 완화에 좋으나, 에너지를 내는 부가 효과가 있어 저녁 늦게 섭취 시 수면을 방해할 수 있으므로 낮에 드세요.' },
+            '🧠 징코빌로바': { timing: '아침/점심 식후', reason: '혈액 순환을 촉진하고 기억력을 개선하므로, 활동량과 두뇌 회전이 많은 낮 시간대에 섭취하는 것이 좋습니다.' },
+            '💤 테아닌': { timing: '스트레스 시/취침 전', reason: '뇌의 알파파 발생을 유도해 긴장을 완화합니다. 커피 마실 때 같이 먹으면 카페인 부작용(가슴두근거림)을 줄여줍니다.' }
+        };
+
+        const allSupplements = Object.keys(supplementKnowledge);
+
+        // 상태 변수
+        let userProfile = { age: null, gender: null, height: null, weight: null, bmi: null, recommended: [] };
+        let medications = [];
+        let checkedAlarms = new Set();
+        let selectedSupplements = new Set(); 
+        let currentAlarmMeds = []; 
+        
+        // 달력 기록용 상태 변수 
+        // 형식: { '2026-06-28': ['💊 종합비타민', '🐟 오메가3'], ... }
+        let historyData = {}; 
+        let currentCalDate = new Date(); // 달력에서 보여주는 기준 월
+
+        // 초기 화면 구성을 위한 '과거 며칠간의 더미(가짜) 기록' 생성 (디자인 확인용)
+        function generateDummyHistory() {
+            for(let i = 1; i <= 5; i++) {
+                let d = new Date();
+                d.setDate(d.getDate() - i);
+                let dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                // 과거에는 랜덤하게 잘 챙겨 먹었다는 가정
+                historyData[dateStr] = ['💊 종합비타민', '🦠 유산균'];
+                if(i % 2 === 0) historyData[dateStr].push('🐟 오메가3');
+            }
+        }
+        generateDummyHistory(); // 실행
+
+        // 유틸: 오늘 날짜 문자열(YYYY-MM-DD) 반환
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+
+        // 달력 렌더링 함수
+        function renderCalendar() {
+            const year = currentCalDate.getFullYear();
+            const month = currentCalDate.getMonth();
+            
+            document.getElementById('calendarMonthYear').innerText = `${year}. ${String(month + 1).padStart(2, '0')}`;
+            
+            const firstDay = new Date(year, month, 1).getDay(); // 월의 시작 요일
+            const daysInMonth = new Date(year, month + 1, 0).getDate(); // 월의 총 일수
+            
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            
+            // 빈 칸 채우기 (1일 이전)
+            for(let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div class="p-2 h-16"></div>`;
+            }
+            
+            const todayStr = getTodayStr();
+            
+            // 실제 날짜 렌더링
+            for(let i = 1; i <= daysInMonth; i++) {
+                let dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                let hasHistory = historyData[dStr] && historyData[dStr].length > 0;
+                let isToday = dStr === todayStr;
+                
+                let classes = "border rounded-xl p-2 h-[72px] flex flex-col items-center justify-start transition-colors relative ";
+                
+                if (isToday) {
+                    classes += "border-blue-400 bg-blue-50/50 shadow-sm ";
+                } else if (hasHistory) {
+                    classes += "border-slate-200 bg-white hover:border-emerald-300 cursor-pointer ";
+                } else {
+                    classes += "border-slate-100 bg-white opacity-80 ";
+                }
+                
+                // 날짜 텍스트 색상
+                let dateColor = isToday ? "text-blue-700 font-bold" : "text-slate-600";
+                
+                // 완료 뱃지 (초록색 점들)
+                let badges = '';
+                if(hasHistory) {
+                    badges = `<div class="mt-2 flex flex-wrap justify-center gap-1 w-full px-1">`;
+                    let displayCount = Math.min(historyData[dStr].length, 4);
+                    for(let j=0; j<displayCount; j++) {
+                        badges += `<div class="w-2 h-2 rounded-full bg-emerald-400 shadow-sm"></div>`;
+                    }
+                    if(historyData[dStr].length > 4) {
+                        badges += `<div class="w-2 h-2 rounded-full bg-emerald-600 flex items-center justify-center text-[6px] text-white shadow-sm">+</div>`;
+                    }
+                    badges += `</div>`;
+                }
+
+                // 클릭 이벤트 (기록이 있을 때만 상세 보기 가능)
+                let clickEvent = hasHistory ? `onclick="showHistoryDetail('${dStr}')"` : "";
+
+                grid.innerHTML += `
+                    <div class="${classes}" ${clickEvent}>
+                        <span class="text-xs ${dateColor}">${i}</span>
+                        ${badges}
+                    </div>
+                `;
+            }
+        }
+
+        function changeMonth(offset) {
+            currentCalDate.setMonth(currentCalDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        // 달력 기록 상세 모달 관련 함수
+        function showHistoryDetail(dateStr) {
+            const list = historyData[dateStr] || [];
+            if(list.length === 0) return;
+
+            document.getElementById('historyModalDate').innerHTML = `<i class="fa-regular fa-calendar-check text-blue-500 mr-2"></i>${dateStr}`;
+            
+            let html = "";
+            list.forEach(item => {
+                html += `<div class="bg-slate-50 border border-slate-100 p-2.5 rounded-lg text-sm font-medium flex items-center shadow-sm">
+                            <i class="fa-solid fa-check text-emerald-500 mr-2"></i> ${item}
+                         </div>`;
+            });
+            document.getElementById('historyModalList').innerHTML = html;
+            document.getElementById('historyModal').classList.remove('hidden');
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('historyModal').classList.add('hidden');
+        }
+
+        // 성별 버튼 UI 토글
+        function setGender(gender) {
+            userProfile.gender = gender;
+            const btnMale = document.getElementById('btnMale');
+            const btnFemale = document.getElementById('btnFemale');
+            
+            if(gender === 'male') {
+                btnMale.className = "w-1/2 py-2 text-sm font-bold rounded-lg bg-white shadow-sm text-blue-600 transition-colors";
+                btnFemale.className = "w-1/2 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 transition-colors";
+            } else {
+                btnFemale.className = "w-1/2 py-2 text-sm font-bold rounded-lg bg-white shadow-sm text-pink-600 transition-colors";
+                btnMale.className = "w-1/2 py-2 text-sm font-medium rounded-lg text-slate-500 hover:bg-slate-100 transition-colors";
+            }
+        }
+
+        // 프로필 분석 및 추천 엔진 (Rule-based AI)
+        function analyzeProfile() {
+            const age = parseInt(document.getElementById('userAge').value);
+            const height = parseInt(document.getElementById('userHeight').value);
+            const weight = parseInt(document.getElementById('userWeight').value);
+            
+            if (!age || !userProfile.gender || !height || !weight) {
+                alert("정확한 맞춤 추천을 위해 모든 정보를 입력해 주세요.");
+                return;
+            }
+
+            const heightInMeters = height / 100;
+            const bmi = (weight / (heightInMeters * heightInMeters)).toFixed(1);
+            userProfile = { ...userProfile, age, height, weight, bmi: parseFloat(bmi), recommended: [] };
+
+            let recs = ['💊 종합비타민', '🦠 유산균'];
+            
+            if (age >= 50) {
+                recs.push('🦴 MSM(식이유황)', '🧠 징코빌로바', '👁️ 루테인');
+                if(userProfile.gender === 'female') recs.push('🦴 칼슘');
+            } else if (age >= 40) {
+                recs.push('💊 코엔자임Q10', '🐟 오메가3', '👁️ 루테인');
+                if(userProfile.gender === 'male') recs.push('🍷 밀크씨슬');
+                if(userProfile.gender === 'female') recs.push('💧 콜라겐');
+            } else if (age >= 20) {
+                recs.push('🔥 비타민B군');
+                if(userProfile.gender === 'male') recs.push('💪 아르기닌', '🍷 밀크씨슬');
+                if(userProfile.gender === 'female') recs.push('💧 콜라겐', '🩸 철분');
+            }
+
+            if (userProfile.bmi >= 25 || userProfile.bmi < 18.5) {
+                if(!recs.includes('☀️ 비타민D')) recs.push('☀️ 비타민D');
+            }
+
+            userProfile.recommended = [...new Set(recs)].slice(0, 6);
+
+            // 화면 전환
+            document.getElementById('profileSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            document.getElementById('dashboardSection').classList.add('grid');
+            document.getElementById('headerActions').classList.remove('hidden');
+
+            renderSupplementGrid();
+            updateLocalBriefing(true);
+            renderCalendar(); // 대시보드 진입 시 달력 최초 렌더링
+        }
+
+        function resetProfile() {
+            if(!confirm("프로필을 초기화하고 처음부터 다시 설정하시겠습니까?")) return;
+            medications = [];
+            selectedSupplements.clear();
+            document.getElementById('profileSection').classList.remove('hidden');
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('grid');
+            document.getElementById('headerActions').classList.add('hidden');
+            updateList();
+        }
+
+        function renderSupplementGrid() {
+            const grid = document.getElementById('supplementGrid');
+            grid.innerHTML = '';
+
+            const sortedSupplements = [
+                ...userProfile.recommended,
+                ...allSupplements.filter(s => !userProfile.recommended.includes(s))
+            ];
+
+            sortedSupplements.forEach(name => {
+                const isRecommended = userProfile.recommended.includes(name);
+                const btn = document.createElement('button');
+                
+                let baseClasses = 'supp-btn border px-3 py-2 rounded-xl text-xs font-medium transition-all flex items-center relative ';
+                
+                if (isRecommended) {
+                    baseClasses += 'border-indigo-300 bg-indigo-50/50 text-indigo-700 hover:bg-indigo-100 shadow-sm';
+                } else {
+                    baseClasses += 'border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50';
+                }
+
+                btn.className = baseClasses;
+                
+                const recBadge = isRecommended ? `<span class="absolute -top-2 -right-2 text-[9px] bg-indigo-500 text-white px-1.5 py-0.5 rounded-full shadow-sm z-10 font-bold">추천</span>` : '';
+                
+                btn.innerHTML = `
+                    ${recBadge}
+                    <span class="mr-2">${name}</span> 
+                    <div class="w-3.5 h-3.5 rounded-full border border-current flex items-center justify-center check-box transition-colors bg-white">
+                        <i class="fa-solid fa-check text-[8px] opacity-0 transition-opacity check-icon"></i>
+                    </div>
+                `;
+                
+                btn.onclick = () => toggleSupplementSelection(name, btn, isRecommended);
+                grid.appendChild(btn);
+            });
+        }
+
+        function toggleSupplementSelection(name, btnElement, isRecommended) {
+            const checkIcon = btnElement.querySelector('.check-icon');
+            const checkBox = btnElement.querySelector('.check-box');
+            
+            if (selectedSupplements.has(name)) {
+                selectedSupplements.delete(name);
+                btnElement.classList.remove('ring-2', 'ring-blue-400', 'border-blue-500');
+                if(!isRecommended) btnElement.classList.add('bg-white');
+                checkBox.classList.remove('bg-blue-500', 'border-blue-500', 'text-white');
+                checkIcon.classList.add('opacity-0');
+            } else {
+                selectedSupplements.add(name);
+                btnElement.classList.add('ring-2', 'ring-blue-400', 'border-blue-500');
+                if(!isRecommended) btnElement.classList.remove('bg-white');
+                checkBox.classList.add('bg-blue-500', 'border-blue-500', 'text-white');
+                checkIcon.classList.remove('opacity-0');
+            }
+        }
+
+        function updateLocalBriefing(isInitial = false) {
+            const briefingBox = document.getElementById('localAiBriefing');
+            const genderStr = userProfile.gender === 'male' ? '남성' : '여성';
+            
+            let htmlContent = `<div class="mb-4 pb-3 border-b border-indigo-200/50">
+                <span class="font-bold text-indigo-800 text-base">👤 ${userProfile.age}세 ${genderStr}</span> (BMI: ${userProfile.bmi}) 
+                <br><span class="text-xs text-indigo-600 font-medium">건강 데이터를 기반으로 한 종합 브리핑입니다.</span>
+            </div>`;
+
+            if (isInitial || medications.length === 0) {
+                htmlContent += `<div class="font-bold text-slate-700 mb-2">💡 <span class="text-indigo-600">AI 에이전트의 맞춤 추천 사유</span></div>`;
+                htmlContent += `<ul class="list-disc pl-5 space-y-2 text-slate-600 mb-4 text-xs leading-relaxed">`;
+                
+                if(userProfile.age >= 50) {
+                    htmlContent += `<li><b>관절 및 혈행 개선:</b> 50대 이후 관절 보호와 원활한 혈액 순환을 위해 MSM과 징코빌로바를 우선 배치했습니다.</li>`;
+                } else if(userProfile.age >= 40) {
+                    htmlContent += `<li><b>노화 방지 및 눈 건강:</b> 40대부터 급감하는 체내 항산화 물질 보충을 위해 코엔자임Q10과 루테인을 구성했습니다.</li>`;
+                } else {
+                    htmlContent += `<li><b>활력 및 피로 회복:</b> 활동량이 많은 연령대이므로 에너지 대사를 끌어올릴 수 있는 비타민B군 등을 중심적으로 배치했습니다.</li>`;
+                }
+
+                if(userProfile.gender === 'female' && userProfile.age < 50) {
+                    htmlContent += `<li><b>여성 맞춤 밸런스:</b> 월경으로 인한 손실 보충(철분)과 피부 진피층 생성(콜라겐)을 위한 맞춤 세팅입니다.</li>`;
+                } else if(userProfile.gender === 'male' && userProfile.age >= 30 && userProfile.age < 50) {
+                    htmlContent += `<li><b>남성 맞춤 활력:</b> 잦은 야근과 회식, 운동 시 퍼포먼스를 돕는 밀크씨슬과 아르기닌을 제안합니다.</li>`;
+                }
+
+                if(userProfile.bmi >= 25) {
+                    htmlContent += `<li><b>체형 밸런스:</b> 체지방이 높을수록 체내 흡수율이 떨어지는 비타민D 추가 보충을 권장합니다.</li>`;
+                }
+                
+                htmlContent += `</ul><div class="text-xs text-indigo-500 font-bold bg-indigo-50 p-2.5 rounded-lg inline-block border border-indigo-100">👆 왼쪽 패널에서 '추천' 배지가 붙은 항목을 내 루틴에 추가해 보세요!</div>`;
+            } else {
+                htmlContent += `<div class="font-bold text-slate-700 mb-2 flex justify-between items-center">
+                    <span>📋 <span class="text-indigo-600">등록된 루틴 섭취 가이드</span></span>
+                    <span class="text-[10px] bg-slate-100 px-2 py-1 rounded text-slate-500">총 ${medications.length}개 알림</span>
+                </div>`;
+                htmlContent += `<div class="space-y-2.5 max-h-60 overflow-y-auto pr-2 custom-scrollbar">`;
+                
+                const uniqueMeds = [...new Set(medications.map(m => m.name))];
+                uniqueMeds.forEach(medName => {
+                    const info = supplementKnowledge[medName];
+                    if (info) {
+                        htmlContent += `
+                        <div class="bg-white/80 p-3 rounded-xl border border-indigo-50 flex flex-col gap-1.5 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold text-slate-800 text-sm">${medName}</span>
+                                <span class="text-[10px] font-bold px-2 py-1 rounded-md ${info.timing.includes('식전') || info.timing.includes('공복') ? 'bg-emerald-100 text-emerald-700' : (info.timing.includes('저녁') || info.timing.includes('취침') ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700')}"><i class="fa-regular fa-clock mr-1"></i>${info.timing}</span>
+                            </div>
+                            <span class="text-xs text-slate-600 leading-relaxed">${info.reason}</span>
+                        </div>`;
+                    }
+                });
+                htmlContent += `</div>`;
+            }
+
+            briefingBox.innerHTML = htmlContent;
+        }
+
+        function addSelectedMedications() {
+            const timeInput = document.getElementById('medTime').value;
+            if (selectedSupplements.size === 0) return alert("추가할 영양제를 먼저 클릭(선택)해 주세요.");
+            if (!timeInput) return alert("알림을 받을 시간을 설정해 주세요.");
+
+            selectedSupplements.forEach(name => {
+                medications.push({ id: Date.now() + Math.random(), name: name, time: timeInput, completed: false });
+            });
+
+            selectedSupplements.clear();
+            renderSupplementGrid(); 
+            document.getElementById('medTime').value = '';
+            
+            updateList();
+            updateLocalBriefing(false); 
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const currentTimeStr = `${hours}:${minutes}`;
+
+            document.getElementById('liveClock').innerText = `${hours}:${minutes}:${seconds}`;
+
+            const medsToAlarm = medications.filter(med => med.time === currentTimeStr && !checkedAlarms.has(`${med.id}-${currentTimeStr}`) && !med.completed);
+            if (medsToAlarm.length > 0) {
+                triggerAlarm(medsToAlarm, currentTimeStr);
+                medsToAlarm.forEach(med => checkedAlarms.add(`${med.id}-${currentTimeStr}`));
+            }
+            if(hours === "00" && minutes === "00" && seconds === "00") checkedAlarms.clear();
+        }, 1000);
+
+        function requestNotificationPermission() {
+            if (Notification.permission !== "granted") {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") alert("브라우저 알림 권한이 허용되었습니다.");
+                });
+            } else {
+                alert("이미 알림 권한이 허용되어 있습니다.");
+            }
+        }
+
+        function triggerAlarm(meds, timeStr) {
+            currentAlarmMeds = meds;
+            const medNames = meds.map(m => m.name).join(', ');
+            
+            if (Notification.permission === "granted") {
+                new Notification("💊 루틴케어 복용 시간!", {
+                    body: `${timeStr}에 섭취할 영양제: ${medNames}`,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/3014/3014161.png'
+                });
+            }
+            
+            document.getElementById('modalMessage').innerHTML = `
+                <div class="font-bold text-lg mb-2">${timeStr}</div>
+                <div class="text-blue-600 font-medium">${medNames}</div>
+                <div class="mt-2 text-xs text-slate-500">잊지 말고 섭취해 건강을 챙기세요!</div>
+            `;
+            document.getElementById('alarmModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('alarmModal').classList.add('hidden');
+            currentAlarmMeds = []; 
+        }
+
+        // 알림 모달에서 [복용 완료] 버튼을 누를 때 달력에 연동
+        function completeFromModal() {
+            const todayStr = getTodayStr();
+            if(!historyData[todayStr]) historyData[todayStr] = [];
+
+            currentAlarmMeds.forEach(alarmMed => {
+                const index = medications.findIndex(m => m.id === alarmMed.id);
+                if (index !== -1 && !medications[index].completed) {
+                    medications[index].completed = true;
+                    // 기록 추가
+                    historyData[todayStr].push(medications[index].name);
+                }
+            });
+            updateList();
+            renderCalendar(); // 달력 점 업데이트
+            closeModal();
+        }
+
+        // 스케줄 리스트에서 직접 체크 토글 시 달력에 연동
+        function toggleComplete(id) {
+            const todayStr = getTodayStr();
+            if(!historyData[todayStr]) historyData[todayStr] = [];
+
+            medications = medications.map(med => {
+                if(med.id === id) {
+                    const newStatus = !med.completed; // 상태 반전
+                    if(newStatus) {
+                        // 완료 처리됨 -> 기록에 추가
+                        historyData[todayStr].push(med.name);
+                    } else {
+                        // 취소 처리됨 -> 기록에서 제거
+                        historyData[todayStr] = historyData[todayStr].filter(n => n !== med.name);
+                    }
+                    return { ...med, completed: newStatus };
+                }
+                return med;
+            });
+            
+            updateList();
+            renderCalendar(); // 달력 점 실시간 업데이트
+        }
+
+        function deleteMed(id) {
+            medications = medications.filter(med => med.id !== id);
+            updateList();
+            updateLocalBriefing(medications.length === 0);
+        }
+
+        function updateList() {
+            const listContainer = document.getElementById('medList');
+            const emptyMsg = document.getElementById('emptyMessage');
+
+            if (medications.length === 0) {
+                emptyMsg.style.display = 'flex';
+                listContainer.querySelectorAll('.med-item').forEach(el => el.remove());
+                document.getElementById('progressText').innerText = "0% 완료";
+                return;
+            }
+
+            emptyMsg.style.display = 'none';
+            listContainer.querySelectorAll('.med-item').forEach(el => el.remove());
+
+            let completedCount = 0;
+
+            medications.sort((a, b) => a.time.localeCompare(b.time)).forEach(med => {
+                if(med.completed) completedCount++;
+
+                const div = document.createElement('div');
+                div.className = `med-item flex justify-between items-center p-3.5 rounded-xl border transition-all ${med.completed ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-slate-100 shadow-sm hover:border-blue-200'}`;
+                div.innerHTML = `
+                    <div class="flex items-center space-x-3 overflow-hidden">
+                        <button onclick="toggleComplete(${med.id})" class="text-2xl shrink-0 ${med.completed ? 'text-emerald-500' : 'text-slate-200 hover:text-blue-400'} transition-colors">
+                            <i class="fa-solid ${med.completed ? 'fa-circle-check' : 'fa-circle'}"></i>
+                        </button>
+                        <div class="truncate">
+                            <p class="text-sm font-semibold truncate ${med.completed ? 'line-through text-slate-400' : 'text-slate-700'}">${med.name}</p>
+                            <p class="text-xs text-slate-400 flex items-center mt-0.5"><i class="fa-regular fa-clock mr-1"></i> ${med.time}</p>
+                        </div>
+                    </div>
+                    <button onclick="deleteMed(${med.id})" class="text-slate-300 hover:text-rose-500 p-2 text-sm transition-colors shrink-0">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                `;
+                listContainer.appendChild(div);
+            });
+
+            const progress = Math.round((completedCount / medications.length) * 100);
+            document.getElementById('progressText').innerText = `${progress}% 완료`;
+        }
+    </script>
+</body>
+</html>
